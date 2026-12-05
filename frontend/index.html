@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="pageTitle">ЭссеМастер — Помощник по написанию сочинений</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="i18n.js"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+
+    <!-- Навигация -->
+    <header class="bg-indigo-700 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                ✍️ <span data-i18n="appName">ЭссеМастер</span> <span data-i18n="offlineBadge"
+                    class="text-xs bg-indigo-500 py-1 px-2 rounded-full">Офлайн версия</span>
+            </h1>
+            <div class="flex items-center gap-3">
+                <span id="userBadge" class="text-sm text-indigo-200 hidden sm:inline-block">Без ключей API и
+                    подписок</span>
+
+                <!-- Переключатель языка -->
+                <div class="flex items-center bg-indigo-800/80 rounded-lg p-1 border border-indigo-500/50 text-xs">
+                    <span class="mr-1 pl-1">🌐</span>
+                    <select id="langSelect" onchange="setLanguage(this.value)"
+                        class="bg-transparent text-white font-medium focus:outline-none cursor-pointer pr-1">
+                        <option value="ru" class="text-slate-900">🇷🇺 Русский</option>
+                        <option value="en" class="text-slate-900">🇬🇧 English</option>
+                    </select>
+                </div>
+
+                <a href="auth.html" data-i18n="accountBtn" title="Сменить аккаунт / Выйти"
+                    class="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg border border-indigo-400 transition">
+                    👤 Аккаунт
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="max-w-7xl mx-auto px-4 py-6 flex-grow grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
+
+        <!-- Левая колонка: Исходный текст и запрос -->
+        <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col gap-4">
+            <h2 data-i18n="sec1Title" class="font-semibold text-lg text-slate-700">1. Исходный текст и запрос</h2>
+
+            <div>
+                <label data-i18n="presetLabel" class="block text-sm font-medium text-slate-600 mb-1">Выберите готовый
+                    пресет текста:</label>
+                <select id="presetSelect"
+                    class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <option value="none" data-i18n="presetNone">-- Без пресета (только запрос и ссылки) --</option>
+                    <option value="tolstoy" data-i18n="presetTolstoy">Л.Н. Толстой — О сострадании и истинной красоте
+                    </option>
+                    <option value="paustovsky" data-i18n="presetPaustovsky">К.Г. Паустовский — О силе родного языка
+                    </option>
+                    <option value="custom" data-i18n="presetCustom">Свой собственный текст...</option>
+                </select>
+            </div>
+
+            <!-- Блок для своего текста (по умолчанию скрыт, открывается если выбран "Свой собственный текст") -->
+            <div id="customTextContainer" class="hidden">
+                <label data-i18n="customTextLabel" class="block text-sm font-medium text-slate-600 mb-1">Свой текст
+                    (опционально):</label>
+                <textarea id="sourceText" rows="4"
+                    class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    data-i18n-placeholder="customTextPlaceholder"
+                    placeholder="Вставьте текст или оставьте пустым, если используете ссылки..."></textarea>
+            </div>
+
+            <div>
+                <label data-i18n="promptLabel" class="block text-sm font-medium text-slate-600 mb-1">Запрос для ИИ
+                    (тема, проблема или задание):</label>
+                <textarea id="targetTheme" rows="2"
+                    class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    data-i18n-placeholder="promptPlaceholder"
+                    placeholder="Например: Выдели аргументы о роли доброты в жизни человека..."></textarea>
+            </div>
+
+            <!-- Блок ссылок на тексты для ИИ -->
+            <div>
+                <div class="flex justify-between items-center mb-1">
+                    <label data-i18n="urlsLabel" class="block text-sm font-medium text-slate-600">Ссылки на тексты (ИИ
+                        прочитает их):</label>
+                    <button type="button" onclick="addUrlInput()" data-i18n="addUrlBtn"
+                        class="text-xs text-indigo-600 hover:text-indigo-800 font-medium hover:underline flex items-center gap-1">
+                        + Добавить ссылку
+                    </button>
+                </div>
+                <div id="urlListContainer" class="space-y-2">
+                    <div class="flex items-center gap-2">
+                        <input type="url"
+                            class="url-input flex-grow border border-slate-300 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                            placeholder="https://example.com/article.html">
+                        <button type="button" onclick="removeUrlInput(this)"
+                            class="text-slate-400 hover:text-red-500 text-sm px-1" title="Удалить">&times;</button>
+                    </div>
+                </div>
+                <p data-i18n="urlsHint" class="text-[11px] text-slate-400 mt-1">ИИ автоматически загрузит текст страниц
+                    по ссылкам и учтет их при анализе.</p>
+            </div>
+
+            <button onclick="analyzeText()"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg transition shadow-sm flex items-center justify-center gap-2">
+                <span data-i18n="analyzeBtn">🤖 Запустить анализ через Gemini</span>
+            </button>
+        </section>
+
+        <!-- Средняя колонка: Найденные триггеры и объяснения -->
+        <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col gap-4">
+            <h2 data-i18n="sec2Title" class="font-semibold text-lg text-slate-700">2. Анализ и аргументация</h2>
+            <div id="analysisResult" class="flex-grow flex flex-col gap-3 overflow-y-auto max-h-[500px]">
+                <div data-i18n="sec2Empty" class="text-slate-400 text-center py-12 text-sm">
+                    Нажмите «Найти триггеры», чтобы извлечь смысловые блоки и построить аргумент.
+                </div>
+            </div>
+        </section>
+
+        <!-- Правая колонка: Черновик сочинения -->
+        <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col gap-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <h2 data-i18n="sec3Title" class="font-semibold text-lg text-slate-700">3. Черновик сочинения</h2>
+                    <button type="button" onclick="openSavedTextsModal()"
+                        class="text-xs text-indigo-600 hover:text-indigo-800 hover:underline flex items-center gap-1 font-medium bg-indigo-50 px-2 py-1 rounded">
+                        <span data-i18n="btnSavedModal">📂 Вставить сохраненный</span>
+                    </button>
+                </div>
+                <!-- Индикатор статуса автосохранения -->
+                <span id="saveStatus"
+                    class="text-xs font-medium text-emerald-600 transition-opacity duration-300 opacity-0 flex items-center gap-1">
+                    <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span> <span
+                        data-i18n="savedStatus">Сохранено</span>
+                </span>
+            </div>
+            <textarea id="draftArea" rows="12"
+                class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none flex-grow"
+                data-i18n-placeholder="draftPlaceholder"
+                placeholder="Сюда можно добавлять разобранные примеры в один клик или писать сочинение с нуля..."></textarea>
+
+            <div class="flex justify-between items-center text-xs text-slate-500">
+                <span id="wordCount">Слов: 0 | Знаков: 0</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="manualSaveEssay()" data-i18n="btnSaveManual"
+                        class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium px-3 py-1.5 rounded transition border border-indigo-200 flex items-center gap-1">
+                        💾 Сохранить
+                    </button>
+                    <button onclick="copyDraft()" data-i18n="btnCopy"
+                        class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-1.5 rounded transition">
+                        📋 Копировать текст
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Футер -->
+    <footer data-i18n="footerText" class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
+        ЭссеМастер &copy; 2026 — Автономный помощник анализа текста
+    </footer>
+
+    <!-- Модальное окно для выбора сохраненного черновика -->
+    <div id="savedTextsModal"
+        class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div
+            class="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 border border-slate-200 flex flex-col max-h-[85vh]">
+            <div class="flex justify-between items-center pb-3 border-b border-slate-200">
+                <h3 data-i18n="modalTitle" class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    📂 Восстановление черновика
+                </h3>
+                <button onclick="closeSavedTextsModal()"
+                    class="text-slate-400 hover:text-slate-600 text-xl font-bold leading-none">&times;</button>
+            </div>
+
+            <!-- Вкладки: Ручные сохранения / Автосохранения -->
+            <div class="flex bg-slate-100 p-1 rounded-lg mt-3 mb-2 text-xs font-medium">
+                <button id="modalTabManual" onclick="switchModalTab('manual')" data-i18n="modalTabManual"
+                    class="flex-1 py-1.5 rounded-md bg-white text-indigo-700 shadow-sm transition">
+                    💾 Мои сохранения (без лимита)
+                </button>
+                <button id="modalTabAuto" onclick="switchModalTab('auto')" data-i18n="modalTabAuto"
+                    class="flex-1 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">
+                    ⏱️ Автосохранения (до 5 шт.)
+                </button>
+            </div>
+
+            <p id="modalSubInfo" data-i18n="modalSubManual" class="text-xs text-slate-500 mb-3">
+                Выберите версию черновика для вставки в редактор:
+            </p>
+
+            <!-- Список сохраненных текстов -->
+            <div id="savedTextsList" class="flex-grow overflow-y-auto space-y-2 pr-1 min-h-[160px]">
+                <div data-i18n="modalLoading" class="text-center text-slate-400 py-8 text-sm">Загрузка текстов...</div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-200 flex justify-end">
+                <button onclick="closeSavedTextsModal()" data-i18n="btnClose"
+                    class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg transition">
+                    Закрыть
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Скрипт логики -->
+    <script>
+        const presets = {
+            tolstoy: {
+                text: "В человеке должно быть всё прекрасно: и лицо, и одежда, и душа, и мысли. Часто бывает так, что истинное сострадание проявляется не в громких словах, а в тихих поступках, меняющих жизнь окружающих к лучшему. Человек с черствой душой не способен заметить чужую боль, в то время как сердце, открытое людям, исцеляет этот мир.",
+                theme: "сострадание"
+            },
+            paustovsky: {
+                text: "С русским языком можно творить чудеса. Нет ничего такого в жизни и в сознании нашей, что нельзя было бы передать русским словом. Звучащие пейзажи, трепет человеческого сердца, знойный полдень и шепот леса — всё обретает истинную силу, когда мастер бережно относится к родному слову.",
+                theme: "язык"
+            }
+        };
+
+        const sourceTextEl = document.getElementById('sourceText');
+        const targetThemeEl = document.getElementById('targetTheme');
+        const presetSelect = document.getElementById('presetSelect');
+        const customTextContainer = document.getElementById('customTextContainer');
+        const analysisResultEl = document.getElementById('analysisResult');
+        const draftAreaEl = document.getElementById('draftArea');
+        const wordCountEl = document.getElementById('wordCount');
+
+        // Добавление / удаление полей ввода ссылок
+        function addUrlInput() {
+            const container = document.getElementById('urlListContainer');
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2';
+            row.innerHTML = `
+                <input type="url" class="url-input flex-grow border border-slate-300 rounded-lg p-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="https://example.com/article.html">
+                <button type="button" onclick="removeUrlInput(this)" class="text-slate-400 hover:text-red-500 text-sm px-1" title="Удалить">&times;</button>
+            `;
+            container.appendChild(row);
+        }
+
+        function removeUrlInput(btn) {
+            const container = document.getElementById('urlListContainer');
+            if (container.children.length > 1) {
+                btn.parentElement.remove();
+            } else {
+                btn.parentElement.querySelector('input').value = '';
+            }
+        }
+
+        function getEnteredUrls() {
+            const inputs = document.querySelectorAll('.url-input');
+            const urls = [];
+            inputs.forEach(inp => {
+                const val = inp.value.trim();
+                if (val && (val.startsWith('http://') || val.startsWith('https://'))) {
+                    urls.push(val);
+                }
+            });
+            return urls;
+        }
+
+        // Инициализация пресета
+        function loadPreset() {
+            const val = presetSelect.value;
+            if (val === 'custom') {
+                customTextContainer.classList.remove('hidden');
+                sourceTextEl.value = "";
+                targetThemeEl.value = "";
+            } else if (presets[val]) {
+                customTextContainer.classList.add('hidden');
+                sourceTextEl.value = presets[val].text;
+                targetThemeEl.value = presets[val].theme;
+            } else {
+                // none
+                customTextContainer.classList.add('hidden');
+                sourceTextEl.value = "";
+                targetThemeEl.value = "";
+            }
+        }
+
+        presetSelect.addEventListener('change', loadPreset);
+        loadPreset();
+
+        // Логика анализа текста с обращением к API ядра и локальным фоллбэком
+        let currentAnalysisData = null;
+
+        async function analyzeText() {
+            const text = sourceTextEl.value.trim();
+            const theme = targetThemeEl.value.trim();
+            const urls = getEnteredUrls();
+
+            if (!text && !theme && urls.length === 0) {
+                alert(t('alertFillFields'));
+                return;
+            }
+
+            // Проверка, что страница открыта через сервер, а не через file://
+            if (window.location.protocol === 'file:') {
+                alert(t('alertFileProtocol'));
+                return;
+            }
+
+            analysisResultEl.innerHTML = `
+                <div class="text-center py-12 text-slate-500 text-sm flex flex-col items-center gap-3">
+                    <span class="inline-block animate-spin text-3xl">✨</span>
+                    <span class="font-medium text-slate-700">${escapeHtml(t('analyzingTitle'))}</span>
+                    <span class="text-xs text-slate-400">${escapeHtml(t('analyzingSubtitle'))}</span>
+                </div>
+            `;
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text, theme, urls })
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`Ошибка сервера (${response.status}): ${errText}`);
+                }
+                const resData = await response.json();
+                if (!resData.success) throw new Error(resData.error || "Не удалось выполнить анализ");
+
+                currentAnalysisData = resData.data;
+                renderAnalysisResults(currentAnalysisData);
+            } catch (err) {
+                console.error("Ошибка при запросе к /api/analyze:", err);
+                analysisResultEl.innerHTML = `
+                    <div class="p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg text-sm space-y-2">
+                        <div class="font-bold flex items-center gap-1">❌ Ошибка связи с сервером:</div>
+                        <p class="text-xs text-red-700 font-mono">${escapeHtml(err.message)}</p>
+                        <p class="text-xs text-slate-600">Убедитесь, что сервер запущен командой <code class="bg-slate-100 px-1 py-0.5 rounded">python3 backend/server.py</code> и страница открыта по адресу <a href="http://localhost:8000" class="text-indigo-600 underline">http://localhost:8000</a>.</p>
+                        <button onclick="renderClientFallbackAnalysis('${escapeHtml(text || 'Анализ')}', '${escapeHtml(theme || 'тема')}')" class="mt-2 text-xs bg-red-100 hover:bg-red-200 text-red-800 font-medium py-1 px-2.5 rounded transition">
+                            Показать локальный разбор без сервера
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function renderAnalysisResults(data) {
+            const examples = data.examples || [];
+
+            let html = `
+                <div class="p-3 bg-indigo-50 border border-indigo-100 rounded-lg text-xs space-y-1">
+                    <div class="flex justify-between items-center font-semibold text-indigo-700">
+                        <span>${t('reqLabel')}«${escapeHtml(data.theme || 'Общий анализ')}»</span>
+                        <span class="text-[10px] bg-white px-2 py-0.5 rounded border border-indigo-200 ${data.provider === 'gemini' ? 'text-indigo-600 font-bold' : 'text-slate-600 font-normal'}">
+                            ${data.provider === 'gemini' ? '✨ Gemini AI' : t('localMode')}
+                        </span>
+                    </div>
+                    ${data.summary ? `<p class="text-slate-700 text-xs italic mt-1">${escapeHtml(data.summary)}</p>` : ''}
+                    ${data.ai_error ? `
+                        <div class="p-2 bg-red-100 border border-red-200 text-red-800 rounded text-[11px] font-mono mt-1 break-words">
+                            <b>${t('aiErrorPrefix')}</b> ${escapeHtml(data.ai_error)}
+                        </div>
+                    ` : ''}
+                    ${data.ai_note && !data.ai_error ? `<p class="text-amber-700 text-[11px] mt-1">${escapeHtml(data.ai_note)}</p>` : ''}
+                </div>
+            `;
+
+            if (!examples.length) {
+                html += `
+                    <div class="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-sm">
+                        ${t('illustrationsNotFound')}
+                    </div>
+                `;
+                analysisResultEl.innerHTML = html;
+                return;
+            }
+
+            examples.forEach((ex, index) => {
+                const quotes = ex.quotes || {};
+                const interpretations = ex.interpretations || [];
+                const defaultQuote = quotes.direct || quotes.raw || "";
+                const defaultInterp = interpretations[0] || "";
+
+                html += `
+                    <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-lg flex flex-col gap-2.5 text-sm shadow-2xs">
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold text-slate-700 text-xs uppercase tracking-wider">
+                                ${t('illustrationTitle')}${index + 1}
+                            </span>
+                            <span class="text-[11px] text-slate-400">${t('contextConsidered')}</span>
+                        </div>
+
+                        <!-- Оригинал с контекстом -->
+                        <div class="text-xs text-slate-500 bg-white p-2 rounded border border-slate-100">
+                            <span class="font-medium text-slate-600">${t('contextSnippet')}</span>
+                            <p class="italic text-slate-700 mt-1">«${escapeHtml(ex.context)}»</p>
+                        </div>
+
+                        <!-- Выбор типа цитирования -->
+                        <div class="space-y-1">
+                            <label class="block text-xs font-medium text-slate-600">${t('quoteFormatLabel')}</label>
+                            <select id="quoteType_${index}" onchange="updateCustomPreview(${index})" class="w-full text-xs border border-slate-300 rounded p-1.5 bg-white text-slate-700">
+                                <option value="direct">${t('quoteDirectPrefix')}«${escapeHtml(quotes.direct?.slice(0, 50) || '')}...»</option>
+                                <option value="indirect">${t('quoteIndirectPrefix')}«${escapeHtml(quotes.indirect?.slice(0, 50) || '')}...»</option>
+                                <option value="partial">${t('quotePartialPrefix')}«${escapeHtml(quotes.partial?.slice(0, 50) || '')}...»</option>
+                            </select>
+                        </div>
+
+                        <!-- Варианты интерпретации / микровывода -->
+                        <div class="space-y-1">
+                            <label class="block text-xs font-medium text-slate-600">${t('interpLabel')}</label>
+                            <select id="interpType_${index}" onchange="updateCustomPreview(${index})" class="w-full text-xs border border-slate-300 rounded p-1.5 bg-white text-slate-700">
+                                ${interpretations.map((interp, i) => `
+                                    <option value="${i}">${escapeHtml(interp.slice(0, 65))}...</option>
+                                `).join('')}
+                            </select>
+                        </div>
+
+                        <!-- Кнопки вставки в черновик -->
+                        <div class="flex flex-wrap gap-2 pt-1 border-t border-slate-200 mt-1">
+                            <button onclick="insertFullArgument(${index})" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-1.5 px-2.5 rounded text-xs transition flex items-center gap-1">
+                                ${t('btnInsertFull')}
+                            </button>
+                            <button onclick="insertOnlyQuote(${index})" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium py-1.5 px-2.5 rounded text-xs transition">
+                                ${t('btnInsertQuote')}
+                            </button>
+                            <button onclick="insertOnlyInterpretation(${index})" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium py-1.5 px-2.5 rounded text-xs transition">
+                                ${t('btnInsertInterp')}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Блок смысловой связки между примерами (если найдено 2 примера)
+            if (data.link_analysis) {
+                html += `
+                    <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs space-y-2">
+                        <div class="font-semibold text-emerald-800 flex items-center gap-1">
+                            ${t('linkTitle')}
+                        </div>
+                        <p class="text-emerald-900 leading-relaxed">${escapeHtml(data.link_analysis)}</p>
+                        <button onclick="insertLinkAnalysis()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-1 px-2.5 rounded text-xs transition">
+                            ${t('btnAddLink')}
+                        </button>
+                    </div>
+                `;
+            }
+
+            analysisResultEl.innerHTML = html;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function getSelectedQuote(index) {
+            if (!currentAnalysisData || !currentAnalysisData.examples[index]) return "";
+            const ex = currentAnalysisData.examples[index];
+            const selectEl = document.getElementById(`quoteType_${index}`);
+            const type = selectEl ? selectEl.value : 'direct';
+            return ex.quotes[type] || ex.quotes.direct || ex.quotes.raw || "";
+        }
+
+        function getSelectedInterpretation(index) {
+            if (!currentAnalysisData || !currentAnalysisData.examples[index]) return "";
+            const ex = currentAnalysisData.examples[index];
+            const selectEl = document.getElementById(`interpType_${index}`);
+            const idx = selectEl ? parseInt(selectEl.value, 10) : 0;
+            return ex.interpretations[idx] || ex.interpretations[0] || "";
+        }
+
+        function insertFullArgument(index) {
+            const quote = getSelectedQuote(index);
+            const interp = getSelectedInterpretation(index);
+            const fullBlock = `${quote}\n${interp}`;
+            insertIntoDraft(fullBlock);
+        }
+
+        function insertOnlyQuote(index) {
+            const quote = getSelectedQuote(index);
+            insertIntoDraft(quote);
+        }
+
+        function insertOnlyInterpretation(index) {
+            const interp = getSelectedInterpretation(index);
+            insertIntoDraft(interp);
+        }
+
+        function insertLinkAnalysis() {
+            if (currentAnalysisData && currentAnalysisData.link_analysis) {
+                insertIntoDraft(currentAnalysisData.link_analysis);
+            }
+        }
+
+        function insertIntoDraft(content) {
+            if (!content) return;
+            draftAreaEl.value += (draftAreaEl.value ? "\n\n" : "") + content;
+            updateCounters();
+            triggerAutoSave();
+        }
+
+        function renderClientFallbackAnalysis(text, theme) {
+            const fallbackQuotes = {
+                direct: `Автор пишет: «${text.slice(0, 100)}...»`,
+                indirect: `Автор указывает на то, что ${text.slice(0, 100).toLowerCase()}...`,
+                partial: `Обращая внимание на то, что «${text.slice(0, 50)}...», писатель раскрывает проблему.`
+            };
+            const fallbackInterps = [
+                `Этот пример наглядно иллюстрирует проблему «${theme}» и показывает авторское отношение к происходящему.`,
+                `Этой мыслью писатель подчеркивает первостепенную значимость темы «${theme}».`
+            ];
+
+            currentAnalysisData = {
+                theme: theme,
+                provider: "heuristic",
+                examples: [{
+                    context: text.slice(0, 150) + "...",
+                    quotes: fallbackQuotes,
+                    interpretations: fallbackInterps
+                }],
+                link_analysis: `Приведенный пример позволяет глубже раскрыть проблему «${theme}».`
+            };
+            renderAnalysisResults(currentAnalysisData);
+        }
+
+        // Подсчет слов и знаков
+        function updateCounters() {
+            const val = draftAreaEl.value;
+            const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+            const chars = val.length;
+            wordCountEl.innerText = `${t('wordsLabel')}${words} | ${t('charsLabel')}${chars}`;
+        }
+
+        draftAreaEl.addEventListener('input', updateCounters);
+
+        function copyDraft() {
+            draftAreaEl.select();
+            navigator.clipboard.writeText(draftAreaEl.value);
+            alert(t('alertCopied'));
+        }
+
+        // Автосохранение сочинения в SQLite
+        let lastSavedContent = '';
+        const saveStatusEl = document.getElementById('saveStatus');
+
+        function showSaveIndicator() {
+            if (!saveStatusEl) return;
+            saveStatusEl.classList.remove('opacity-0');
+            saveStatusEl.classList.add('opacity-100');
+            setTimeout(() => {
+                saveStatusEl.classList.remove('opacity-100');
+                saveStatusEl.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        async function saveEssayToDb() {
+            const userId = localStorage.getItem('essayMasterUserId');
+            if (!userId) return; // Гостевой режим без пользователя
+
+            const currentContent = draftAreaEl.value;
+            // Не отправляем запрос, если текст не изменился или пустой с момента старта
+            if (currentContent === lastSavedContent) return;
+
+            try {
+                const response = await fetch('/api/essays', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: parseInt(userId, 10),
+                        content: currentContent
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    lastSavedContent = currentContent;
+                    showSaveIndicator();
+                }
+            } catch (err) {
+                console.error('Ошибка при автосохранении в БД:', err);
+            }
+        }
+
+        async function loadLatestEssay(userId) {
+            try {
+                const response = await fetch(`/api/essays/latest?user_id=${encodeURIComponent(userId)}`);
+                const data = await response.json();
+                if (data.success && data.essay && data.essay.content) {
+                    draftAreaEl.value = data.essay.content;
+                    lastSavedContent = data.essay.content;
+                    updateCounters();
+                }
+            } catch (err) {
+                console.error('Ошибка загрузки последнего сочинения:', err);
+            }
+        }
+
+        // Ручное сохранение сочинения (без лимита)
+        async function manualSaveEssay() {
+            const userId = localStorage.getItem('essayMasterUserId');
+            if (!userId) {
+                alert(t('alertLoginToSave'));
+                window.location.href = 'auth.html';
+                return;
+            }
+
+            const content = draftAreaEl.value.trim();
+            if (!content) {
+                alert(t('alertDraftEmpty'));
+                return;
+            }
+
+            const title = prompt(t('promptSaveTitle'), '');
+            if (title === null) return; // Пользователь нажал Отмена
+
+            try {
+                const response = await fetch('/api/saved-texts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: parseInt(userId, 10),
+                        title: title.trim(),
+                        content: content
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showSaveIndicator();
+                    alert(t('alertSavedSuccess'));
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to save text'));
+                }
+            } catch (err) {
+                console.error('Ошибка сохранения текста:', err);
+                alert(t('alertServerFail'));
+            }
+        }
+
+        // Модальное окно и вставка сохраненных сочинений в черновик
+        let currentModalTab = 'manual';
+
+        function switchModalTab(tab) {
+            currentModalTab = tab;
+            const tabManual = document.getElementById('modalTabManual');
+            const tabAuto = document.getElementById('modalTabAuto');
+            const subInfo = document.getElementById('modalSubInfo');
+
+            if (tab === 'manual') {
+                tabManual.className = 'flex-1 py-1.5 rounded-md bg-white text-indigo-700 shadow-sm transition';
+                tabAuto.className = 'flex-1 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+                subInfo.textContent = t('modalSubManual');
+            } else {
+                tabAuto.className = 'flex-1 py-1.5 rounded-md bg-white text-indigo-700 shadow-sm transition';
+                tabManual.className = 'flex-1 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+                subInfo.textContent = t('modalSubAuto');
+            }
+            loadSavedTextsList();
+        }
+
+        function openSavedTextsModal() {
+            const modal = document.getElementById('savedTextsModal');
+            modal.classList.remove('hidden');
+            loadSavedTextsList();
+        }
+
+        function closeSavedTextsModal() {
+            const modal = document.getElementById('savedTextsModal');
+            modal.classList.add('hidden');
+        }
+
+        async function loadSavedTextsList() {
+            const userId = localStorage.getItem('essayMasterUserId');
+            const listEl = document.getElementById('savedTextsList');
+
+            if (!userId) {
+                listEl.innerHTML = `
+                    <div class="text-center py-6 text-sm text-slate-500">
+                        ${t('modalNotAuth')}
+                    </div>
+                `;
+                return;
+            }
+
+            const endpoint = currentModalTab === 'manual'
+                ? `/api/saved-texts?user_id=${encodeURIComponent(userId)}`
+                : `/api/essays/history?user_id=${encodeURIComponent(userId)}`;
+
+            try {
+                const response = await fetch(endpoint);
+                const data = await response.json();
+
+                if (!data.success || !data.items || data.items.length === 0) {
+                    if (currentModalTab === 'manual') {
+                        listEl.innerHTML = `
+                            <div class="text-center py-8 text-sm text-slate-400">
+                                ${t('modalEmptyManual')}
+                            </div>
+                        `;
+                    } else {
+                        listEl.innerHTML = `
+                            <div class="text-center py-8 text-sm text-slate-400">
+                                ${t('modalEmptyAuto')}
+                            </div>
+                        `;
+                    }
+                    return;
+                }
+
+                listEl.innerHTML = data.items.map((item, idx) => {
+                    const title = currentModalTab === 'manual'
+                        ? (item.title || (getCurrentLang() === 'ru' ? 'Без названия' : 'Untitled'))
+                        : (getCurrentLang() === 'ru' ? `Автосохранение #${data.items.length - idx}` : `Auto-save #${data.items.length - idx}`);
+                    const time = item.updated_at || item.created_at || '';
+
+                    return `
+                        <div class="p-3 border border-slate-200 rounded-lg hover:border-indigo-300 hover:bg-slate-50 transition flex justify-between items-start gap-3">
+                            <div class="flex-grow overflow-hidden">
+                                <h4 class="font-semibold text-slate-800 text-sm truncate">${escapeHtml(title)}</h4>
+                                <p class="text-xs text-slate-500 mt-1 line-clamp-2">${escapeHtml(item.content)}</p>
+                                <span class="text-[10px] text-slate-400 mt-1 inline-block">⏱️ ${escapeHtml(time)}</span>
+                            </div>
+                            <button onclick="insertSavedText(${JSON.stringify(item.content).replace(/"/g, '&quot;')})" 
+                                class="bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 text-xs font-medium px-2.5 py-1.5 rounded transition shrink-0">
+                                ${t('btnInsertDraft')}
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+
+            } catch (err) {
+                console.error('Ошибка загрузки сохраненных текстов:', err);
+                listEl.innerHTML = `
+                    <div class="text-center py-6 text-sm text-red-500">
+                        ${t('modalLoadError')}
+                    </div>
+                `;
+            }
+        }
+
+        function insertSavedText(text) {
+            draftAreaEl.value = text;
+            updateCounters();
+            closeSavedTextsModal();
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Проверяем сохраненного пользователя из auth.html и запускаем таймер
+        window.addEventListener('DOMContentLoaded', async () => {
+            // Инициализация языка
+            const currentLang = getCurrentLang();
+            applyLanguage(currentLang);
+
+            const savedUser = localStorage.getItem('essayMasterUser');
+            const savedUserId = localStorage.getItem('essayMasterUserId');
+
+            if (savedUser) {
+                const userBadge = document.getElementById('userBadge');
+                if (userBadge) {
+                    userBadge.textContent = `Пользователь: ${savedUser}`;
+                }
+            }
+
+            if (savedUserId) {
+                // Автоматически открываем последнее сочинение пользователя из SQLite
+                await loadLatestEssay(savedUserId);
+            }
+
+            // Автосохранение раз в 1 минуту (60 000 мс)
+            setInterval(saveEssayToDb, 60000);
+        });
+    </script>
+</body>
+
+</html>

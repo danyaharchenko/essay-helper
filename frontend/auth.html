@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="authPageTitle">Вход и Регистрация — ЭссеМастер</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="i18n.js"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+
+    <!-- Навигация -->
+    <header class="bg-indigo-700 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                ✍️ <span data-i18n="appName">ЭссеМастер</span> <span data-i18n="offlineBadge"
+                    class="text-xs bg-indigo-500 py-1 px-2 rounded-full">Офлайн версия</span>
+            </h1>
+            <div class="flex items-center gap-3">
+                <p data-i18n="defaultBadge" class="text-sm text-indigo-200 hidden sm:block">Без ключей API и подписок
+                </p>
+                <!-- Переключатель языка -->
+                <div class="flex items-center bg-indigo-800/80 rounded-lg p-1 border border-indigo-500/50 text-xs">
+                    <span class="mr-1 pl-1">🌐</span>
+                    <select id="langSelect" onchange="setLanguage(this.value)"
+                        class="bg-transparent text-white font-medium focus:outline-none cursor-pointer pr-1">
+                        <option value="ru" class="text-slate-900">🇷🇺 Русский</option>
+                        <option value="en" class="text-slate-900">🇬🇧 English</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контейнер формы -->
+    <main class="flex-grow flex items-center justify-center px-4 py-10 w-full">
+        <div class="w-full max-w-md bg-white p-6 sm:p-8 rounded-xl shadow-sm border border-slate-200">
+
+            <!-- Заголовок карточки -->
+            <div class="text-center mb-6">
+                <div
+                    class="inline-flex items-center justify-center w-12 h-12 bg-indigo-100 text-indigo-700 rounded-xl mb-3 text-2xl">
+                    ✍️
+                </div>
+                <h2 id="cardTitle" data-i18n="loginTitle" class="text-2xl font-bold text-slate-800">Вход в аккаунт</h2>
+                <p id="cardSubtitle" data-i18n="loginSubtitle" class="text-sm text-slate-500 mt-1">Добро пожаловать
+                    обратно в ЭссеМастер</p>
+            </div>
+
+            <!-- Вкладки переключения: Вход / Регистрация -->
+            <div class="flex bg-slate-100 p-1 rounded-lg mb-6 text-sm font-medium">
+                <button id="tabLogin" onclick="switchMode('login')" data-i18n="loginTab"
+                    class="flex-1 py-2 rounded-md bg-white text-indigo-700 shadow-sm transition">
+                    Вход
+                </button>
+                <button id="tabRegister" onclick="switchMode('register')" data-i18n="registerTab"
+                    class="flex-1 py-2 rounded-md text-slate-600 hover:text-slate-900 transition">
+                    Регистрация
+                </button>
+            </div>
+
+            <!-- Сообщение об ошибке/успехе -->
+            <div id="statusMessage" class="hidden mb-4 p-3 rounded-lg text-sm"></div>
+
+            <!-- Форма -->
+            <form id="authForm" onsubmit="handleAuth(event)" class="space-y-4">
+
+                <!-- Поле Имя (скрыто для входа, видно при регистрации) -->
+                <div id="nameField" class="hidden">
+                    <label data-i18n="nameLabel" class="block text-sm font-medium text-slate-600 mb-1">Имя
+                        пользователя</label>
+                    <input type="text" id="nameInput" data-i18n-placeholder="namePlaceholder" placeholder="Иван Иванов"
+                        class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">
+                </div>
+
+                <!-- Поле Email -->
+                <div>
+                    <label data-i18n="emailLabel" class="block text-sm font-medium text-slate-600 mb-1">Электронная
+                        почта</label>
+                    <input type="email" id="emailInput" required placeholder="user@example.com"
+                        class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">
+                </div>
+
+                <!-- Поле Пароль -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label data-i18n="passwordLabel" class="block text-sm font-medium text-slate-600">Пароль</label>
+                        <a href="#" id="forgotPasswordLink" data-i18n="forgotPassword"
+                            class="text-xs text-indigo-600 hover:underline">Забыли пароль?</a>
+                    </div>
+                    <input type="password" id="passwordInput" required placeholder="••••••••"
+                        class="w-full border border-slate-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition">
+                </div>
+
+                <!-- Чекбокс согласия / Запомнить меня -->
+                <div class="flex items-center text-sm">
+                    <input type="checkbox" id="rememberMe"
+                        class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-4 w-4">
+                    <label for="rememberMe" id="checkboxLabel" data-i18n="rememberMe"
+                        class="ml-2 text-slate-600 select-none">
+                        Запомнить меня на этом устройстве
+                    </label>
+                </div>
+
+                <!-- Кнопка отправки -->
+                <button type="submit" id="submitBtn"
+                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg transition shadow-sm flex items-center justify-center gap-2">
+                    <span id="submitBtnText" data-i18n="btnSubmitLogin">Войти</span> ➔
+                </button>
+            </form>
+
+            <!-- Подсказка -->
+            <div class="mt-6 pt-4 border-t border-slate-100 text-center">
+                <p data-i18n="authDbNote" class="text-xs text-slate-400">
+                    🔒 Все учетные записи безопасно сохраняются в локальной базе данных SQLite.
+                </p>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Футер -->
+    <footer data-i18n="footerText" class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
+        ЭссеМастер &copy; 2026 — Автономный помощник анализа текста
+    </footer>
+
+    <!-- Скрипт переключения и перенаправления -->
+    <script>
+        let currentMode = 'login';
+
+        function updateAuthFormTexts() {
+            const cardTitle = document.getElementById('cardTitle');
+            const cardSubtitle = document.getElementById('cardSubtitle');
+            const checkboxLabel = document.getElementById('checkboxLabel');
+            const submitBtnText = document.getElementById('submitBtnText');
+
+            if (currentMode === 'login') {
+                if (cardTitle) cardTitle.textContent = t('loginTitle');
+                if (cardSubtitle) cardSubtitle.textContent = t('loginSubtitle');
+                if (checkboxLabel) checkboxLabel.textContent = t('rememberMe');
+                if (submitBtnText) submitBtnText.textContent = t('btnSubmitLogin');
+            } else {
+                if (cardTitle) cardTitle.textContent = t('registerTitle');
+                if (cardSubtitle) cardSubtitle.textContent = t('registerSubtitle');
+                if (checkboxLabel) checkboxLabel.textContent = t('termsAgree');
+                if (submitBtnText) submitBtnText.textContent = t('btnSubmitRegister');
+            }
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            clearMessage();
+            const tabLogin = document.getElementById('tabLogin');
+            const tabRegister = document.getElementById('tabRegister');
+            const nameField = document.getElementById('nameField');
+            const nameInput = document.getElementById('nameInput');
+            const forgotPasswordLink = document.getElementById('forgotPasswordLink');
+
+            if (mode === 'login') {
+                tabLogin.className = 'flex-1 py-2 rounded-md bg-white text-indigo-700 shadow-sm transition';
+                tabRegister.className = 'flex-1 py-2 rounded-md text-slate-600 hover:text-slate-900 transition';
+                nameField.classList.add('hidden');
+                nameInput.removeAttribute('required');
+                forgotPasswordLink.classList.remove('hidden');
+            } else {
+                tabRegister.className = 'flex-1 py-2 rounded-md bg-white text-indigo-700 shadow-sm transition';
+                tabLogin.className = 'flex-1 py-2 rounded-md text-slate-600 hover:text-slate-900 transition';
+                nameField.classList.remove('hidden');
+                nameInput.setAttribute('required', 'required');
+                forgotPasswordLink.classList.add('hidden');
+            }
+            updateAuthFormTexts();
+        }
+
+        function showMessage(text, isError = true) {
+            const el = document.getElementById('statusMessage');
+            el.textContent = text;
+            el.className = isError
+                ? 'mb-4 p-3 rounded-lg text-sm bg-red-50 border border-red-200 text-red-600 block'
+                : 'mb-4 p-3 rounded-lg text-sm bg-emerald-50 border border-emerald-200 text-emerald-700 block';
+        }
+
+        function clearMessage() {
+            const el = document.getElementById('statusMessage');
+            el.className = 'hidden mb-4 p-3 rounded-lg text-sm';
+            el.textContent = '';
+        }
+
+        async function handleAuth(event) {
+            event.preventDefault();
+            clearMessage();
+
+            const email = document.getElementById('emailInput').value.trim();
+            const password = document.getElementById('passwordInput').value;
+            const name = document.getElementById('nameInput').value.trim();
+            const submitBtn = document.getElementById('submitBtn');
+
+            const endpoint = currentMode === 'register' ? '/api/register' : '/api/login';
+            const payload = { email, password };
+            if (currentMode === 'register') {
+                payload.name = name;
+            }
+
+            const originalBtnHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.textContent = t('authProcessing');
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    showMessage(data.error || 'Произошла ошибка при авторизации', true);
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHtml;
+                    return;
+                }
+
+                // Успешная авторизация в SQLite
+                showMessage(currentMode === 'register' ? t('authSuccessRegister') : t('authSuccessLogin'), false);
+
+                // Сохраняем имя и ID текущего пользователя для отображения и сохранения сочинений
+                const userDisplay = data.user && data.user.name ? data.user.name : email.split('@')[0];
+                const userId = data.user ? data.user.id : null;
+                localStorage.setItem('essayMasterUser', userDisplay);
+                if (userId) {
+                    localStorage.setItem('essayMasterUserId', userId);
+                }
+
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 600);
+
+            } catch (err) {
+                showMessage(t('authServerError'), true);
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const currentLang = getCurrentLang();
+            applyLanguage(currentLang);
+        });
+    </script>
+</body>
+
+</html>

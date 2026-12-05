@@ -1,0 +1,6 @@
+# Секретные ключи окружения
+.env
+backend/.env
+backend/database.db
+__pycache__/
+*.pyc
