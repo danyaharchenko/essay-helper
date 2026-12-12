@@ -387,8 +387,9 @@ class AppHandler(http.server.SimpleHTTPRequestHandler):
 
         super().do_GET()
 
-class ReusableTCPServer(socketserver.TCPServer):
+class ReusableTCPServer(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
+    daemon_threads = True
 
 def main():
     init_db()
