@@ -8,7 +8,8 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from analysis_service import analysis_service
 
-PORT = 8000
+HOST = "0.0.0.0"
+PORT = int(os.getenv("PORT", "8000"))
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 DB_PATH = BASE_DIR / "backend" / "database.db"
@@ -275,6 +276,11 @@ class AppHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             return
 
+        # Healthcheck для проверки работоспособности контейнера
+        if url_path == "/api/health":
+            self._send_json(200, {"status": "ok"})
+            return
+
         # Получение последнего сохраненного черновика для автовставки
         if url_path == "/api/essays/latest":
             params = parse_qs(parsed.query)
@@ -378,12 +384,15 @@ class AppHandler(http.server.SimpleHTTPRequestHandler):
 
         super().do_GET()
 
+class ReusableTCPServer(socketserver.TCPServer):
+    allow_reuse_address = True
+
 def main():
     init_db()
     print(f"База данных SQLite инициализирована: {DB_PATH}")
-    with socketserver.TCPServer(("", PORT), AppHandler) as httpd:
-        print(f"Сервер запущен на http://localhost:{PORT}")
-        print("Статика отдается из папки frontend. API доступно по /api/register, /api/login, /api/essays, /api/saved-texts")
+    with ReusableTCPServer((HOST, PORT), AppHandler) as httpd:
+        print(f"Сервер запущен на http://{HOST}:{PORT}")
+        print("Статика отдается из папки frontend. API доступно по /api/health, /api/register, /api/login, /api/essays, /api/saved-texts, /api/analyze")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

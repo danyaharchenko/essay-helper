@@ -72,14 +72,14 @@ const translations = {
 
         // Оповещения и диалоги
         alertFillFields: "Пожалуйста, введите запрос для ИИ, выберите пресет или добавьте ссылку на текст!",
-        alertFileProtocol: "Внимание: страница открыта как локальный файл (file:///).\nДля работы отправки запросов откройте страницу через сервер: http://localhost:8000/index.html",
+        alertFileProtocol: "Внимание: страница открыта как локальный файл (file:///).\nДля работы отправки запросов откройте страницу через запущенный веб-сервер.",
         alertCopied: "Черновик скопирован в буфер обмена!",
         alertLoginToSave: "Для сохранения текстов войдите в аккаунт!",
         alertDraftEmpty: "Черновик пуст. Напишите что-нибудь перед сохранением.",
         promptSaveTitle: "Введите название для сохранения (или оставьте пустым):",
         alertSavedSuccess: "Текст успешно сохранен в вашу личную коллекцию!",
         alertServerFail: "Не удалось связаться с сервером.",
-        fallbackServerNotice: "Убедитесь, что сервер запущен командой <code class=\"bg-slate-100 px-1 py-0.5 rounded\">python3 backend/server.py</code> и страница открыта по адресу <a href=\"http://localhost:8000\" class=\"text-indigo-600 underline\">http://localhost:8000</a>.",
+        fallbackServerNotice: "Убедитесь, что сервер запущен (<code class=\"bg-slate-100 px-1 py-0.5 rounded\">python3 backend/server.py</code>) и страница открыта через адрес сервера (<a href=\"/\" class=\"text-indigo-600 underline\">обновить страницу</a>).",
         btnShowFallback: "Показать локальный разбор без сервера",
 
         // Auth страница
@@ -181,14 +181,14 @@ const translations = {
 
         // Alerts & Prompts
         alertFillFields: "Please enter an AI prompt, select a preset, or add a link to text!",
-        alertFileProtocol: "Warning: page opened via file protocol (file:///).\nTo send requests, open via server: http://localhost:8000/index.html",
+        alertFileProtocol: "Warning: page opened via file protocol (file:///).\nTo send requests, open the page through the running web server.",
         alertCopied: "Draft copied to clipboard!",
         alertLoginToSave: "Please log in to save your essays!",
         alertDraftEmpty: "Draft is empty. Write something before saving.",
         promptSaveTitle: "Enter a title for this save (or leave empty):",
         alertSavedSuccess: "Text saved to your personal collection!",
         alertServerFail: "Failed to connect to server.",
-        fallbackServerNotice: "Make sure the server is running with <code class=\"bg-slate-100 px-1 py-0.5 rounded\">python3 backend/server.py</code> and page is open at <a href=\"http://localhost:8000\" class=\"text-indigo-600 underline\">http://localhost:8000</a>.",
+        fallbackServerNotice: "Make sure the server is running (<code class=\"bg-slate-100 px-1 py-0.5 rounded\">python3 backend/server.py</code>) and the page is opened via the server URL (<a href=\"/\" class=\"text-indigo-600 underline\">reload page</a>).",
         btnShowFallback: "Show local analysis without server",
 
         // Auth page

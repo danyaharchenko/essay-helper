@@ -332,7 +332,7 @@
                     <div class="p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg text-sm space-y-2">
                         <div class="font-bold flex items-center gap-1">❌ Ошибка связи с сервером:</div>
                         <p class="text-xs text-red-700 font-mono">${escapeHtml(err.message)}</p>
-                        <p class="text-xs text-slate-600">Убедитесь, что сервер запущен командой <code class="bg-slate-100 px-1 py-0.5 rounded">python3 backend/server.py</code> и страница открыта по адресу <a href="http://localhost:8000" class="text-indigo-600 underline">http://localhost:8000</a>.</p>
+                        <p class="text-xs text-slate-600">${t('fallbackServerNotice')}</p>
                         <button onclick="renderClientFallbackAnalysis('${escapeHtml(text || 'Анализ')}', '${escapeHtml(theme || 'тема')}')" class="mt-2 text-xs bg-red-100 hover:bg-red-200 text-red-800 font-medium py-1 px-2.5 rounded transition">
                             Показать локальный разбор без сервера
                         </button>
