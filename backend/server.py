@@ -272,10 +272,11 @@ class AppHandler(http.server.SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         url_path = parsed.path
 
-        # Редирект с корня на index.html
-        if url_path == "/":
+        # Редирект с /index.html на корень /, чтобы в URL не отображалось index.html
+        if url_path == "/index.html":
+            target = f"/?{parsed.query}" if parsed.query else "/"
             self.send_response(302)
-            self.send_header("Location", "/index.html")
+            self.send_header("Location", target)
             self.end_headers()
             return
 
