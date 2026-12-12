@@ -1,6 +1,20 @@
 # Секретные ключи окружения
 .env
+.env.*
+!.env.example
 backend/.env
-backend/database.db
+
+# Виртуальные окружения и кэш Python
+.venv/
+venv/
 __pycache__/
 *.pyc
+
+# Локальные данные и БД
+backend/database.db
+backend/data/
+
+# Фронтенд-артефакты и системные файлы
+node_modules/
+frontend/dist/
+.DS_Store
